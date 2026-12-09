@@ -6,16 +6,12 @@ import { OrdersTable } from '../components/orders/OrdersTable'
 import { filterTeamOrders, getOrdersFromResponse, getProductsFromResponse, normalizeOrder } from '../components/dashboard/dashboardData'
 
 const PAGE_SIZE = 8
-const STATUS_OPTIONS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'returned']
 
 const firstDefined = (...values) => values.find((value) => value !== undefined && value !== null && value !== '')
 
 export function OrdersListPage() {
   const [orders, setOrders] = useState([])
   const [query, setQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [dateFrom, setDateFrom] = useState('')
-  const [dateTo, setDateTo] = useState('')
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -44,18 +40,15 @@ export function OrdersListPage() {
 
   useEffect(() => {
     setPage(1)
-  }, [query, statusFilter, dateFrom, dateTo])
+  }, [query])
 
   const filteredOrders = useMemo(() => orders.filter((order) => {
     if (query) {
       const searchable = `${order.customer} ${order.id}`.toLowerCase()
       if (!searchable.includes(query.trim().toLowerCase())) return false
     }
-    if (statusFilter !== 'all' && order.status !== statusFilter) return false
-    if (dateFrom && new Date(order.date) < new Date(dateFrom)) return false
-    if (dateTo && new Date(order.date) > new Date(`${dateTo}T23:59:59`)) return false
     return true
-  }), [orders, query, statusFilter, dateFrom, dateTo])
+  }), [orders, query])
 
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE))
   const visibleOrders = filteredOrders.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -67,14 +60,6 @@ export function OrdersListPage() {
     { label: 'Delivered', value: orders.filter((order) => order.status === 'delivered').length, icon: CheckCircle2, tone: '#20c96b' },
   ]
 
-  const resetFilters = () => {
-    setQuery('')
-    setStatusFilter('all')
-    setDateFrom('')
-    setDateTo('')
-  }
-
-  const hasFilters = query || statusFilter !== 'all' || dateFrom || dateTo
 
   return (
     <div className="orders-page">
@@ -117,33 +102,6 @@ export function OrdersListPage() {
               />
             </label>
 
-            <label>
-              Status
-              <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                <option value="all">All statuses</option>
-                {STATUS_OPTIONS.map((status) => (
-                  <option key={status} value={status}>
-                    {status.charAt(0).toUpperCase() + status.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              From
-              <input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
-            </label>
-
-            <label>
-              To
-              <input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
-            </label>
-
-            {hasFilters && (
-              <button type="button" className="orders-filters-reset" onClick={resetFilters}>
-                Clear filters
-              </button>
-            )}
           </section>
 
           {visibleOrders.length ? (
@@ -159,7 +117,7 @@ export function OrdersListPage() {
             </>
           ) : (
             <div className="orders-state orders-empty">
-              {hasFilters ? 'No orders match your search or filters.' : 'No orders found for this team yet.'}
+              {query ? 'No orders match your search.' : 'No orders found for this team yet.'}
             </div>
           )}
         </>

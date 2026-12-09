@@ -9,7 +9,7 @@ export default function Topbar() {
   const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || user?.name || user?.email || 'Admin'
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('') || 'A'
   const role = user?.role ? String(user.role).toUpperCase() : 'ADMIN'
-  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light')
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [pendingOrders, setPendingOrders] = useState(0)
 

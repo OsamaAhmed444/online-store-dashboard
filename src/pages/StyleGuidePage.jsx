@@ -35,7 +35,7 @@ function Row({ children }) {
 
 export default function StyleGuidePage() {
   const [theme, setTheme] = useState(
-    () => localStorage.getItem('theme') || 'light'
+    () => localStorage.getItem('theme') || 'dark'
   )
   const [loading, setLoading] = useState(false)
 
