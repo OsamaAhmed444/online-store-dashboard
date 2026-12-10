@@ -111,7 +111,7 @@ export default function OrderDetailModal({
         setOrder(null);
 
         const response = await getOrder(orderId);
-        const fetchedOrder = response.data?.order;
+        const fetchedOrder = response.data?.data?.order || response.data?.order || (response.data?.data && typeof response.data.data === 'object' && !response.data.data.order ? response.data.data : null) || response.data;
 
         if (!fetchedOrder) {
           throw new Error(
@@ -169,14 +169,14 @@ export default function OrderDetailModal({
       setError("");
 
       const response = await api.patch(
-        `/orders/admin/${order._id}/status`,
+        `/admin/orders/${order._id}/status`,
         {
           status: pendingStatus,
           adminNote,
         }
       );
 
-      const updatedOrder = response.data?.order;
+      const updatedOrder = response.data?.data?.order || response.data?.order || (response.data?.data && typeof response.data.data === 'object' && !response.data.data.order ? response.data.data : null) || response.data;
 
       if (!updatedOrder) {
         throw new Error(

@@ -37,6 +37,7 @@ const payloadCollections = (payload, keys) => {
     if (Array.isArray(payload?.[key])) return payload[key]
     if (Array.isArray(payload?.dashboard?.[key])) return payload.dashboard[key]
     if (Array.isArray(payload?.data?.[key])) return payload.data[key]
+    if (Array.isArray(payload?.data?.dashboard?.[key])) return payload.data.dashboard[key]
   }
 
   return []

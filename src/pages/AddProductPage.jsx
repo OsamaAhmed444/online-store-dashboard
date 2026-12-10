@@ -32,6 +32,7 @@ export default function AddProductPage({ productId, onClose }) {
   const [tagDraft, setTagDraft] = useState('')
   const [images, setImages] = useState([])
   const [previews, setPreviews] = useState([])
+  const [deletedExistingIds, setDeletedExistingIds] = useState([])
   const [errors, setErrors] = useState({})
   const [apiError, setApiError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -47,7 +48,7 @@ export default function AddProductPage({ productId, onClose }) {
     getProducts()
       .then((response) => {
         if (!mounted) return
-        const products = Array.isArray(response.data?.products) ? response.data.products : Array.isArray(response.data) ? response.data : []
+        const products = Array.isArray(response.data?.products) ? response.data.products : Array.isArray(response.data?.data?.products) ? response.data.data.products : Array.isArray(response.data?.data) ? response.data.data : Array.isArray(response.data) ? response.data : []
         setCategories([...new Set(products.map((product) => product.category).filter(Boolean))].sort())
       })
       .catch(() => { })
@@ -60,7 +61,7 @@ export default function AddProductPage({ productId, onClose }) {
     getProductById(id)
       .then((response) => {
         if (!mounted) return
-        const product = response.data?.product || response.data?.data || response.data
+        const product = response.data?.data?.product || response.data?.product || (response.data?.data && typeof response.data.data === 'object' && !Array.isArray(response.data.data) ? response.data.data : null) || (typeof response.data === 'object' && response.data !== null && !Array.isArray(response.data) ? response.data : null)
         if (!product || typeof product !== 'object') throw new Error('Product details were not returned by the API.')
         setForm({
           name: product.name || '', shortDescription: product.shortDescription || '', description: product.description || '',
@@ -68,7 +69,7 @@ export default function AddProductPage({ productId, onClose }) {
           category: product.category || '', subcategory: product.subcategory || '', brand: product.brand || '', featured: Boolean(product.featured), active: product.isActive !== false,
         })
         setTags(Array.isArray(product.tags) ? product.tags : [])
-        const existingImages = Array.isArray(product.images) ? product.images.map((image, index) => ({ existing: true, file: { name: `existing-image-${index + 1}` }, url: typeof image === 'string' ? image : image.url })) : []
+        const existingImages = Array.isArray(product.images) ? product.images.map((image, index) => ({ existing: true, publicId: typeof image === 'object' && image !== null ? (image.public_id || image.publicId || '') : '', file: { name: `existing-image-${index + 1}` }, url: typeof image === 'string' ? image : image.url })) : []
         setPreviews(existingImages)
       })
       .catch((requestError) => { if (mounted) setApiError(requestError.response?.data?.message || 'Unable to load product details.') })
@@ -106,8 +107,13 @@ export default function AddProductPage({ productId, onClose }) {
   }
 
   const removeImage = (index) => {
-    setPreviews((current) => { const removed = current[index]; if (removed && !removed.existing) URL.revokeObjectURL(removed.url); return current.filter((_, itemIndex) => itemIndex !== index) })
-    setImages((current) => current.filter((_, itemIndex) => itemIndex !== index))
+    const removed = previews[index]
+    setPreviews((current) => { if (removed && !removed.existing) URL.revokeObjectURL(removed.url); return current.filter((_, itemIndex) => itemIndex !== index) })
+    if (removed?.existing) {
+      if (removed.publicId) setDeletedExistingIds((current) => [...current, removed.publicId])
+    } else if (removed?.file) {
+      setImages((current) => current.filter((file) => file !== removed.file))
+    }
     setDirty(true)
   }
 
@@ -132,12 +138,18 @@ export default function AddProductPage({ productId, onClose }) {
     setSubmitting(true)
     try {
       const payload = new FormData()
-      Object.entries(form).filter(([key]) => key !== 'active').forEach(([key, value]) => payload.append(key, String(value ?? '')))
-      if (isEditMode) payload.append('isActive', String(form.active))
-      tags.forEach((tag) => payload.append('tags', tag))
+      const optionalFields = ['discountPrice', 'sku', 'subcategory', 'brand']
+      Object.entries(form).filter(([key]) => key !== 'active').forEach(([key, value]) => {
+        if (optionalFields.includes(key) && String(value ?? '').trim() === '') return
+        payload.append(key, String(value ?? ''))
+      })
+      payload.append('isActive', String(form.active))
+      if (tags.length) payload.append('tags', tags.join(','))
+      if (isEditMode && deletedExistingIds.length) payload.append('deleteImages', JSON.stringify(deletedExistingIds))
       images.forEach((image) => payload.append('images', image))
       if (isEditMode) await updateProduct(id, payload)
       else await addProduct(payload)
+      window.dispatchEvent(new Event('products-refresh'))
       toast.success(isEditMode ? 'Product updated successfully.' : 'Product created successfully.')
       if (onClose) onClose(); else navigate('/dashboard/products')
     } catch (requestError) {

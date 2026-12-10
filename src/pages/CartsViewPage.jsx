@@ -11,6 +11,11 @@ const getCartsFromResponse = (response) => {
   if (Array.isArray(payload)) return payload
   if (asArray(payload?.carts).length) return payload.carts
   if (asArray(payload?.data?.carts).length) return payload.data.carts
+  if (Array.isArray(payload?.data)) return payload.data
+  if (asArray(payload?.items).length || asArray(payload?.data?.items).length) {
+    const cart = payload?.data?.items ? payload.data : payload
+    return [cart]
+  }
   return asArray(payload?.data)
 }
 

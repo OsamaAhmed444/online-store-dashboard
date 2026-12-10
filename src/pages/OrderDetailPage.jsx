@@ -114,7 +114,7 @@ export default function OrderDetailPage() {
 
         const response = await getOrder(id);
 
-        const fetchedOrder = response.data?.order;
+        const fetchedOrder = response.data?.data?.order || response.data?.order || (response.data?.data && typeof response.data.data === 'object' && !response.data.data.order ? response.data.data : null) || response.data;
 
         if (!fetchedOrder) {
           throw new Error("Order was not found in the API response.");
@@ -180,14 +180,14 @@ export default function OrderDetailPage() {
        * PATCH happens ONLY here after confirmation.
        */
       const response = await api.patch(
-        `/orders/admin/${id}/status`,
+        `/admin/orders/${id}/status`,
         {
           status: pendingStatus,
           adminNote,
         }
       );
 
-      const updatedOrder = response.data?.order;
+      const updatedOrder = response.data?.data?.order || response.data?.order || (response.data?.data && typeof response.data.data === 'object' && !response.data.data.order ? response.data.data : null) || response.data;
 
       if (!updatedOrder) {
         throw new Error(

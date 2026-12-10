@@ -10,7 +10,7 @@ import RecentOrders from '../components/dashboard/RecentOrders'
 import RevenueLineChart from '../components/charts/RevenueLineChart'
 import TopCategoriesDonut from '../components/charts/TopCategoriesDonut'
 import { LoadingScreen } from '../components/common/Spinner'
-import { calculateProductSales, filterTeamOrders, filterTeamProducts, getOrdersFromResponse, getProductsFromResponse, getUsersFromResponse, normalizeOrder, normalizeProduct } from '../components/dashboard/dashboardData'
+import { calculateProductSales, getOrdersFromResponse, getProductsFromResponse, getUsersFromResponse, normalizeOrder, normalizeProduct } from '../components/dashboard/dashboardData'
 
 const emptyDashboard = { orders: [], products: [], categoryProducts: [], users: [], topProducts: [] }
 
@@ -31,14 +31,17 @@ export default function DashboardHome() {
 
   useEffect(() => {
     let mounted = true
-    Promise.all([getOrders(), getOrdersAdmin(), getProducts(), getUsers()])
-      .then(([dashboardResponse, ordersResponse, productsResponse, usersResponse]) => {
+    Promise.allSettled([getOrders(), getOrdersAdmin(), getProducts(), getUsers()])
+      .then(([dashboardResult, ordersResult, productsResult, usersResult]) => {
         if (!mounted) return
-        const rawProducts = productsResponse.data ? getProductsFromResponse(productsResponse) : []
-        const teamProducts = filterTeamProducts(rawProducts)
-        const orders = filterTeamOrders(mergeOrders([dashboardResponse, ordersResponse]), rawProducts)
-        const products = teamProducts.map(normalizeProduct)
-        setDashboard({ orders, products, categoryProducts: teamProducts, users: getUsersFromResponse(usersResponse), topProducts: calculateProductSales(orders, products) })
+        const dashboardResponse = dashboardResult.status === 'fulfilled' ? dashboardResult.value : null
+        const ordersResponse = ordersResult.status === 'fulfilled' ? ordersResult.value : null
+        const productsResponse = productsResult.status === 'fulfilled' ? productsResult.value : null
+        const usersResponse = usersResult.status === 'fulfilled' ? usersResult.value : null
+        const rawProducts = productsResponse ? getProductsFromResponse(productsResponse) : []
+        const orders = mergeOrders([dashboardResponse, ordersResponse].filter(Boolean))
+        const products = rawProducts.map(normalizeProduct)
+        setDashboard({ orders, products, categoryProducts: rawProducts, users: usersResponse ? getUsersFromResponse(usersResponse) : [], topProducts: calculateProductSales(orders, products) })
       })
       .catch((requestError) => { if (mounted) setError(requestError.response?.data?.message || 'Unable to load dashboard data from the API.') })
       .finally(() => { if (mounted) setLoading(false) })

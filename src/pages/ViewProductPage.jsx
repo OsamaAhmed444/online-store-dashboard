@@ -21,7 +21,7 @@ export default function ViewProductPage() {
   useEffect(() => {
     let active = true
     getProductById(id).then((response) => {
-      if (active) setProduct(response.data?.product || response.data?.data || response.data)
+      if (active) setProduct(response.data?.data?.product || response.data?.product || (response.data?.data && typeof response.data.data === 'object' && !response.data.data.product ? response.data.data : null) || response.data)
     }).catch((requestError) => {
       if (active) setError(requestError.response?.data?.message || 'Unable to load product details.')
     }).finally(() => { if (active) setLoading(false) })

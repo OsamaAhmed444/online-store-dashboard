@@ -20,15 +20,22 @@ export function AuthProvider({ children }) {
 
     try {
       const response = await loginApi({
-        email,
-        password,
+        email: normalizedEmail,
+        password: normalizedPassword,
       });
 
       const data = response.data;
+      const payload = data?.data && typeof data.data === "object" ? data.data : data;
+      const tokenValue = payload?.token || payload?.accessToken || null;
+      const userValue =
+        payload?.user ||
+        (payload && (payload.role || payload.email) ? payload : null);
 
-      sessionStorage.setItem("token", data.token);
-      setToken(data.token);
-      setUser(data.user);
+      if (tokenValue) {
+        sessionStorage.setItem("token", tokenValue);
+      }
+      setToken(tokenValue);
+      setUser(userValue);
 
       return data;
     } catch (error) {
@@ -57,9 +64,15 @@ export function AuthProvider({ children }) {
 
       try {
         const response = await getMe();
+        const data = response.data;
+        const payload = data?.data && typeof data.data === "object" ? data.data : data;
+        const userValue =
+          payload?.user ||
+          data?.user ||
+          (payload && (payload.role || payload.email) ? payload : null);
 
         setToken(savedToken);
-        setUser(response.data.user);
+        setUser(userValue);
       } catch (error) {
         sessionStorage.removeItem("token");
         setUser(null);

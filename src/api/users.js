@@ -18,6 +18,10 @@ export const updateUser = (id, data) => {
   return api.patch(`/users/${id}`, data);
 };
 
+export const changePassword = (data) => {
+  return api.patch("/users/change-password", data);
+};
+
 export const deleteUser = (id) => {
   return api.delete(`/users/${id}`);
 };

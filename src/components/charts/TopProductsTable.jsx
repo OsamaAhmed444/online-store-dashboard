@@ -12,9 +12,9 @@ export default function TopProductsTable() {
     const fetchTopProducts = async () => {
       try {
         setLoading(true)
-        const response = await api.get('/orders/admin/dashboard')
+        const response = await api.get('/admin/dashboard')
 
-        const allProducts = response.data?.dashboard?.topProducts || []
+        const allProducts = response.data?.data?.dashboard?.topProducts || response.data?.dashboard?.topProducts || response.data?.data?.topProducts || response.data?.topProducts || []
         setProducts(allProducts)
       } catch (err) {
         setError(err.message)

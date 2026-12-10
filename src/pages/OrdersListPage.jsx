@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, ClipboardList, Clock3, Search, Truck } from 'lucide-react'
 import { getOrdersAdmin } from '../api/orders'
-import { getProducts } from '../api/products'
 import { OrdersTable } from '../components/orders/OrdersTable'
-import { filterTeamOrders, getOrdersFromResponse, getProductsFromResponse, normalizeOrder } from '../components/dashboard/dashboardData'
+import { getOrdersFromResponse, normalizeOrder } from '../components/dashboard/dashboardData'
 
 const PAGE_SIZE = 8
 
@@ -20,12 +19,11 @@ export function OrdersListPage() {
     setLoading(true)
     setError('')
     try {
-      const [ordersResponse, productsResponse] = await Promise.all([getOrdersAdmin(), getProducts()])
-      const rawProducts = getProductsFromResponse(productsResponse)
-      const teamOrders = filterTeamOrders(getOrdersFromResponse(ordersResponse), rawProducts)
+      const ordersResponse = await getOrdersAdmin()
+      const orders = getOrdersFromResponse(ordersResponse)
         .map(normalizeOrder)
         .filter((order) => order.id)
-      setOrders(teamOrders)
+      setOrders(orders)
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Unable to load orders.')
       setOrders([])
@@ -117,7 +115,7 @@ export function OrdersListPage() {
             </>
           ) : (
             <div className="orders-state orders-empty">
-              {query ? 'No orders match your search.' : 'No orders found for this team yet.'}
+              {query ? 'No orders match your search.' : 'No orders found yet.'}
             </div>
           )}
         </>

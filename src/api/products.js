@@ -21,7 +21,7 @@ export const getProductById = (id) => {
 };
 
 export const updateProduct = (id, data) => {
-  return api.patch(`/products/update/${id}`, data);
+  return api.put(`/products/update/${id}`, data);
 };
 
 export const deleteProduct = (id) => {

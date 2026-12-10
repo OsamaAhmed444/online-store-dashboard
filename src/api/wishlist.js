@@ -1,9 +1,9 @@
-import api from  "./axios";
+import api from "./axios";
 
 export const getWishlists = () => {
-    return api.get("/wishlists/admin/all")
+    return api.get("/admin/wishlists")
 };
 
 export const getWishlistsStats = () => {
-    return api.get("/wishlists/admin/stats");
+    return api.get("/admin/wishlists/stats");
 };

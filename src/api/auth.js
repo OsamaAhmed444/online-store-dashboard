@@ -21,5 +21,5 @@ export const resetPasswordWithOtp = (data) => {
 };
 
 export const changeRole = (userId, role) => {
-  return api.patch("/auth/change-role", { userId, role });
+  return api.patch(`/users/${userId}/role`, { role });
 };

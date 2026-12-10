@@ -4,11 +4,10 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { deleteProduct, getProducts } from '../api/products'
 import ConfirmDialog from '../components/common/ConfirmDialog'
-import { filterTeamProducts } from '../components/dashboard/dashboardData'
 
 const PAGE_SIZE = 8
 const firstDefined = (...values) => values.find((value) => value !== undefined && value !== null && value !== '')
-const getProductsFromResponse = (response) => Array.isArray(response?.data?.products) ? response.data.products : Array.isArray(response?.data) ? response.data : []
+const getProductsFromResponse = (response) => Array.isArray(response?.data?.products) ? response.data.products : Array.isArray(response?.data?.data?.products) ? response.data.data.products : Array.isArray(response?.data?.data) ? response.data.data : Array.isArray(response?.data) ? response.data : []
 const normalizeProduct = (product) => ({ ...product, id: firstDefined(product?._id, product?.id), name: firstDefined(product?.name, product?.title, 'Unnamed product'), description: firstDefined(product?.shortDescription, product?.description, ''), price: Number(firstDefined(product?.price, 0)), stock: Number(firstDefined(product?.stock, product?.quantity, 0)), category: firstDefined(product?.category, 'Uncategorized'), subcategory: firstDefined(product?.subcategory, ''), tags: Array.isArray(product?.tags) ? product.tags : [], featured: Boolean(firstDefined(product?.featured, false)), images: Array.isArray(product?.images) ? product.images : [] })
 const imageUrl = (image) => typeof image === 'string' ? image : firstDefined(image?.url, image?.secure_url)
 const formatCurrency = (value) => `$${Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -33,7 +32,7 @@ export default function ProductsListPage() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
 
-  const fetchProducts = async () => { setLoading(true); setError(''); try { const response = await getProducts(); setProducts(filterTeamProducts(getProductsFromResponse(response)).map(normalizeProduct)) } catch (requestError) { setError(requestError.response?.data?.message || 'Unable to load products.') } finally { setLoading(false) } }
+  const fetchProducts = async () => { setLoading(true); setError(''); try { const response = await getProducts(); setProducts(getProductsFromResponse(response).map(normalizeProduct)) } catch (requestError) { setError(requestError.response?.data?.message || 'Unable to load products.') } finally { setLoading(false) } }
   useEffect(() => { fetchProducts() }, [])
   useEffect(() => { const refresh = () => fetchProducts(); window.addEventListener('products-refresh', refresh); return () => window.removeEventListener('products-refresh', refresh) }, [])
   useEffect(() => { setPage(1) }, [query])

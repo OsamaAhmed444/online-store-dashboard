@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { KeyRound, Save, ShieldCheck } from 'lucide-react'
 import { toast } from 'react-toastify'
 import { useAuth } from '../context/AuthContext'
-import { updateUser } from '../api/users'
+import { changePassword, updateUser } from '../api/users'
 import Button from '../components/common/Button'
 
 const firstDefined = (...values) => values.find((value) => value !== undefined && value !== null && value !== '')
@@ -21,7 +21,7 @@ export default function SettingsPage() {
   const [profileApiError, setProfileApiError] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
 
-  const [passwordForm, setPasswordForm] = useState({ password: '', confirmPassword: '' })
+  const [passwordForm, setPasswordForm] = useState({ currentPassword: '', password: '', confirmPassword: '' })
   const [passwordErrors, setPasswordErrors] = useState({})
   const [passwordApiError, setPasswordApiError] = useState('')
   const [savingPassword, setSavingPassword] = useState(false)
@@ -53,8 +53,8 @@ export default function SettingsPage() {
     setSavingProfile(true)
     try {
       const response = await updateUser(userId, profileForm)
-      const updatedUser = response.data?.user || response.data
-      setUser((previous) => ({ ...previous, ...updatedUser }))
+      const updatedUser = response.data?.data?.user || response.data?.user || (response.data?.data && (response.data.data._id || response.data.data.email) ? response.data.data : null) || (response.data?._id || response.data?.email ? response.data : null)
+      if (updatedUser) setUser((previous) => ({ ...previous, ...updatedUser }))
       toast.success('Profile updated successfully.')
     } catch (requestError) {
       const message = requestError.response?.data?.message || 'Unable to update profile.'
@@ -74,6 +74,7 @@ export default function SettingsPage() {
   const submitPassword = async (event) => {
     event.preventDefault()
     const errors = {}
+    if (!passwordForm.currentPassword) errors.currentPassword = 'Current password is required.'
     if (passwordForm.password.length < 6) errors.password = 'Use at least 6 characters.'
     if (passwordForm.password !== passwordForm.confirmPassword) errors.confirmPassword = 'Passwords do not match.'
     setPasswordErrors(errors)
@@ -82,8 +83,8 @@ export default function SettingsPage() {
 
     setSavingPassword(true)
     try {
-      await updateUser(userId, { password: passwordForm.password })
-      setPasswordForm({ password: '', confirmPassword: '' })
+      await changePassword({ currentPassword: passwordForm.currentPassword, newPassword: passwordForm.password })
+      setPasswordForm({ currentPassword: '', password: '', confirmPassword: '' })
       toast.success('Password updated successfully.')
     } catch (requestError) {
       const message = requestError.response?.data?.message || 'Unable to update password.'
@@ -176,6 +177,19 @@ export default function SettingsPage() {
 
             <form onSubmit={submitPassword} noValidate>
               {passwordApiError && <div className="create-api-error" role="alert">{passwordApiError}</div>}
+              <label className="settings-field">
+                Current Password
+                <input
+                  name="currentPassword"
+                  type="password"
+                  value={passwordForm.currentPassword}
+                  onChange={updatePasswordField}
+                  placeholder="Your current password"
+                  aria-invalid={Boolean(passwordErrors.currentPassword)}
+                />
+                {passwordErrors.currentPassword && <span className="settings-field-error">{passwordErrors.currentPassword}</span>}
+              </label>
+
               <label className="settings-field">
                 New Password
                 <input
